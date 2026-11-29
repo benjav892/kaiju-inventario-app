@@ -123,6 +123,11 @@ Signer #1 certificate DN: L=Buin, OU=Duoc, CN=Benjamin Vasquez
 Signer #1 certificate SHA-256 digest: 6fcdc1495625c9fe65113705ad1ed98f82546e95601ef8af6aa09c0adefa920e
 Signer #1 certificate SHA-1 digest: 20b8859e95fda3080f7a8ebabe4f6b480603ed9b
 ```
+capturas 
+
+<img width="822" height="188" alt="apksigner (2)" src="https://github.com/user-attachments/assets/d4cc0346-aed3-4416-9e76-83ed4260049d" />
+<img width="523" height="223" alt="capturasllaves" src="https://github.com/user-attachments/assets/2c370a3f-9224-4e13-ae2c-80599becb9a1" />
+
 
 > La llave es solo de práctica, creada para este curso. No se usa en ninguna app real.
 
