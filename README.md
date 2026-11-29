@@ -1,61 +1,137 @@
 # Kaiju — Inventario
 
-Aplicación Android para la gestión y trazabilidad de inventario de Kaiju (tienda de ropa), con control de stock, registro de movimientos, alertas de stock bajo y ranking de ventas, según el perfil de cada usuario.
+Aplicación Android para la gestión y trazabilidad de inventario de Kaiju (tienda de ropa): control de stock, registro de movimientos, alertas de stock bajo y ranking de ventas, según el perfil de cada usuario. Los usuarios y sus perfiles se gestionan en un backend propio, al que la app se conecta con Retrofit.
 
-Proyecto del ramo **Desarrollo de Aplicaciones Móviles (Duoc UC)**, Parcial 2.
-
-- Estado del documento: en progreso
+Proyecto del ramo **Desarrollo de Aplicaciones Móviles (DSY1105, Duoc UC)**, Experiencia 3.
 
 ## Integrantes
 
 | Nombre completo | Correo |
 | --- | --- |
 | Benjamin Vasquez | benjam.vasquezc@duocuc.cl |
-| Camilo Vera | c.vera2@duocuc.cl/ veravalenzuelacamilo@gmail.com |
+| Camilo Vera | c.vera2@duocuc.cl |
 | Sebastian Toro | se.torof@duocuc.cl |
-
 
 ## Funcionalidades
 
-- **Inicio de sesión por perfil**: se elige uno de tres usuarios de prueba (sin contraseña).
-- **Catálogo**: listado de productos con búsqueda por nombre o código y filtro por categoría (chips).
-- **Detalle de producto**: datos, stock, indicador de nivel y movimientos asociados.
-- **Alta de productos**: formulario con validaciones (código único, nombre mínimo de 3 caracteres, precio > 0, stock mínimo ≥ 0).
-- **Registro de movimientos**: entradas, salidas por venta, salidas por consumo y ajustes, con actualización automática del stock.
-- **Historial de movimientos**: bitácora completa de movimientos (solo Administrador).
-- **Alertas**: productos con `stockActual <= stockMinimo` (Administrador y Encargado de Inventario).
-- **Ranking de ventas**: más / menos vendidos, resumen consolidado y tendencias por categoría.
-- **Persistencia local** con Room: los datos se conservan entre sesiones y se precargan con datos de prueba la primera vez.
+- **Inicio de sesión contra el backend** (RF-01): el usuario ingresa correo y contraseña, el backend responde con un token JWT y el rol. La app muestra solo lo que corresponde a cada perfil.
+- **Gestión de usuarios** (solo Administrador): listar, crear, editar y eliminar usuarios, con Retrofit hacia el backend. Los cambios persisten en la base de datos del backend.
+- **Catálogo** (RF-02, RF-03): productos con nombre, categoría, precio y cantidad; búsqueda por nombre o código y filtro por categoría. Los productos con stock bajo aparecen marcados.
+- **Detalle de producto** (RF-04): datos, nivel de stock e historial de movimientos, del más reciente al más antiguo.
+- **Crear y editar productos** (RF-05, solo Administrador): formulario validado (código obligatorio y único, nombre de al menos 3 caracteres, precio mayor que cero, stock mínimo mayor o igual a cero).
+- **Registro de movimientos** (RF-06, RF-07, RF-08): entradas, salidas por venta, salidas por consumo y ajustes, con actualización automática del stock.
+- **Historial de movimientos** (solo Administrador): bitácora completa. Un movimiento no se edita ni se borra.
+- **Alertas** (RF-09): productos con `stockActual <= stockMinimo` (Administrador y Encargado de Inventario). Al tocar uno se abre su detalle.
+- **Ranking de ventas**: más y menos vendidos, resumen consolidado y tendencias por categoría.
+- **Persistencia local con Room** (RF-10): productos y movimientos se conservan al cerrar y volver a abrir la app.
+- **API externa (PokéAPI)**: pantalla Pokédex que consume una API pública con Retrofit, separada del backend (ver más abajo).
 
 ## Perfiles y permisos
 
-| Usuario de prueba | Rol | Permisos |
-|---|---|---|
-| Carla Méndez (Admin) | `ADMINISTRADOR` | Crear/editar productos, ver historial y alertas. Movimientos: `ENTRADA`, `AJUSTE` |
-| Diego Rojas (Ventas) | `VENDEDOR` | Catálogo, ranking. Movimientos: solo `SALIDA_VENTA` |
-| Matías Soto (Bodega) | `ENCARGADO_INVENTARIO` | Ver alertas. Movimientos: `ENTRADA`, `SALIDA_VENTA`, `SALIDA_CONSUMO`, `AJUSTE` |
+| Perfil | Qué puede hacer |
+|---|---|
+| `ADMINISTRADOR` | Gestionar usuarios, crear y editar productos, ver historial, catálogo, detalle y alertas. Movimientos: `ENTRADA` y `AJUSTE`. |
+| `ENCARGADO_INVENTARIO` | Ver catálogo, detalle y alertas. Movimientos: `ENTRADA`, `SALIDA_VENTA`, `SALIDA_CONSUMO` y `AJUSTE`. |
+| `VENDEDOR` | Ver catálogo y detalle. Movimientos: solo `SALIDA_VENTA`. |
 
-La barra de navegación inferior se adapta al rol: el Administrador ve **Historial** y **Agregar**; los demás ven **Movimiento**. **Alertas** solo aparece para Administrador y Encargado de Inventario.
+El rol viene del backend (`Rol.desdeBackend`): `Administrador` → administrador, `Encargado de inventario` → encargado de inventario, cualquier otro valor → vendedor. La barra inferior se adapta al rol.
 
 ## Reglas de negocio
 
-- **RN-01**: una salida (venta o consumo) no puede dejar el stock bajo cero. Se valida en el formulario y de nuevo en el repositorio.
-- **RN-04**: el motivo es obligatorio en los ajustes de stock.
-- Un `AJUSTE` fija el stock al valor indicado; una `ENTRADA` lo suma y una `SALIDA_*` lo resta.
-- Un producto entra en alerta cuando su stock actual es menor o igual a su stock mínimo.
+- **RN-01**: una salida no puede dejar el stock bajo cero. Se valida en el formulario y de nuevo en el repositorio.
+- **RN-02**: el precio es mayor que cero y el stock mínimo es mayor o igual a cero.
+- **RN-03**: el código del producto es obligatorio y no se repite.
+- **RN-04**: todo ajuste de inventario exige un motivo.
+- **RN-05**: cada movimiento guarda fecha, tipo, cantidad y quién lo registró; no se edita ni se borra.
+- **RN-06**: un producto está en alerta cuando su cantidad disponible es igual o menor a su stock mínimo.
 
 ## Recursos nativos
 
-- **Cámara (Lector de Códigos Real)**: Botón de escaneo con flujo completo de permisos en tiempo de ejecución (solicitud, explicación con diálogo y reconsulta al volver de Ajustes con `LifecycleResumeEffect`). Utiliza la cámara real del dispositivo junto con **ML Kit Barcode Scanning** para leer códigos QR o de barras de los productos físicos, navegando automáticamente al detalle del producto escaneado mediante Jetpack Navigation con blindaje de ciclo de vida (`LaunchedEffect` y `URLEncoder`).
-- **Galería (Persistencia Visual)**: Selector seguro de foto de referencia con `PickVisualMedia` (no requiere permisos completos de almacenamiento completo). La imagen seleccionada se guarda en Room y se renderiza en la ficha técnica del producto utilizando **Coil 3**.
-- **Compartir**: Envío de reportes de stock y ventas hacia otras aplicaciones mediante `Intent.ACTION_SEND`, acompañado de confirmación háptica (`LocalHapticFeedback`).
+- **Cámara (lector de códigos)**: escaneo de QR y códigos de barras con **ML Kit Barcode Scanning**, con flujo completo de permisos en tiempo de ejecución (solicitud, explicación con diálogo y verificación al volver de Ajustes con `LifecycleResumeEffect`). Si el usuario rechaza el permiso, puede ingresar el código a mano.
+- **Galería**: selector de foto de referencia con `PickVisualMedia` (sin permisos de almacenamiento). La imagen se guarda en Room y se muestra con **Coil 3**.
+- **Compartir**: envío de reportes de stock y ventas a otras apps con `Intent.ACTION_SEND`, con confirmación háptica.
+
+## Backend de usuarios y endpoints
+
+Repositorio del backend: **https://github.com/sebastiantf1-gh/kaiju-inventario-app-backend.git**
+
+El backend (Java 21 + Spring Boot, autenticación con JWT) corre con el prefijo `/api`. La app lo consume con Retrofit (`KaijuApiService`). Endpoints usados:
+
+| Método | Ruta | Uso en la app |
+|---|---|---|
+| `POST` | `/api/v1/auth/login` | Iniciar sesión (devuelve token y usuario con su rol) |
+| `GET` | `/api/v1/usuarios` | Listar usuarios |
+| `POST` | `/api/v1/usuarios` | Crear usuario |
+| `PUT` | `/api/v1/usuarios/{id}` | Editar usuario |
+| `DELETE` | `/api/v1/usuarios/{id}` | Eliminar usuario |
+
+Todas las rutas, salvo el login, envían el token en el encabezado `Authorization: Bearer <token>`.
+
+**Dónde viven los datos:** usuarios y perfiles en la base de datos del backend; productos y movimientos en el teléfono (Room).
+
+## API externa: Pokédex (PokéAPI)
+
+**API:** PokéAPI (https://pokeapi.co)
+**Endpoint:** `GET https://pokeapi.co/api/v2/pokemon/{nombre}`
+
+Es una API distinta del backend: solo se muestra, no se guarda y no toca los productos ni los usuarios.
+
+**Cómo acceder:** en la pantalla de Login, tocar 5 veces seguidas el título de la barra superior.
+
+**Cómo probarla:**
+- Consulta exitosa: buscar `pikachu` o un número entre 1 y 25.
+- Entrada inválida: dejar el campo vacío y presionar Buscar, o buscar un nombre que no existe.
+- Falla de conexión: activar modo avión, buscar un Pokémon no consultado antes, reactivar internet y presionar Reintentar.
+
+## Pruebas
+
+**Pruebas de código** (`app/src/test`, Kotest + MockK + coroutines-test):
+
+- `InventarioViewModelSpec`: precio en cero se rechaza (RN-02) y ajuste sin motivo se rechaza (RN-04).
+- `InventarioRepositorySpec`: una salida mayor al stock se rechaza y no guarda nada (RN-01).
+- `SesionViewModelSpec`: un 401 muestra "Correo o contraseña incorrectos" y un login correcto deja al usuario activo con su rol.
+
+**Pruebas de emulación** (`app/src/androidTest`, Compose UI Test): `LoginPantallaTest` abre la app y comprueba las validaciones del login en pantalla.
+
+Cómo ejecutarlas:
+- Unitarias: clic derecho sobre `com.example.kaiju (test)` → Run, o `./gradlew testDebugUnitTest`.
+- Emulación: con un emulador abierto, clic derecho sobre `com.example.kaiju (androidTest)` → Run.
+
+## APK firmado
+
+El APK firmado en modo release está en [`app/release/app-release.apk`](app/release/app-release.apk). La firma se configura en `app/build.gradle.kts` (`signingConfigs`), que lee las credenciales desde `keystore.properties` (no se sube al repositorio). La llave de práctica del curso está en [`llaves/practica-curso.jks`](llaves/practica-curso.jks) (alias `practica`).
+
+Para generarlo: 
+
+1. Ir a **Build → Generate Signed Bundle / APK...** y seleccionar **APK**.
+2. Seleccionar la llave `llaves/practica-curso.jks` e ingresar sus credenciales.
+3. Elegir la variante **release** y finalizar. El APK firmado se genera en `app/release/`.
+
+
+Contenido de la carpeta `llaves/`:
+
+```
+PS> Get-ChildItem llaves
+practica-curso.jks
+```
+
+Verificación de la firma de `app/release/app-release.apk`:
+
+```
+PS> apksigner verify --print-certs app\release\app-release.apk
+Signer #1 certificate DN: L=Buin, OU=Duoc, CN=Benjamin Vasquez
+Signer #1 certificate SHA-256 digest: 6fcdc1495625c9fe65113705ad1ed98f82546e95601ef8af6aa09c0adefa920e
+Signer #1 certificate SHA-1 digest: 20b8859e95fda3080f7a8ebabe4f6b480603ed9b
+```
+
+> La llave es solo de práctica, creada para este curso. No se usa en ninguna app real.
 
 ## Tecnologías
 
-- Kotlin y Jetpack Compose (Material 3)
-- Navigation Compose
-- Room 2.8.4 con KSP
+- Kotlin y Jetpack Compose (Material 3), Navigation Compose
 - Arquitectura MVVM con `StateFlow`
+- Room 2.8.4 con KSP (persistencia local)
+- Retrofit 3 + Gson (backend y PokéAPI), Coil 3 (imágenes), ML Kit (escáner)
 - Android Gradle Plugin 9.4.1, Kotlin 2.2.10, Gradle 9.6.0
 - `minSdk` 24, `targetSdk` / `compileSdk` 37
 
@@ -64,85 +140,52 @@ La barra de navegación inferior se adapta al rol: el Administrador ve **Histori
 ```
 app/src/main/java/com/example/kaiju/
 ├── MainActivity.kt
-├── database/
-│   ├── KaijuDatabase.kt               # Base de datos Room (singleton)
-│   ├── ProductoDao.kt
-│   ├── MovimientoDao.kt
-│   └── Converters.kt                  # TypeConverter de TipoMovimiento
-├── model/
-│   ├── Producto.kt                    # Entidad Room
-│   ├── Movimiento.kt                  # Entidad Room
-│   ├── TipoMovimiento.kt              # ENTRADA, SALIDA_VENTA, SALIDA_CONSUMO, AJUSTE
-│   ├── Usuario.kt
-│   ├── Rol.kt                         # ADMINISTRADOR, VENDEDOR, ENCARGADO_INVENTARIO
-│   ├── FormularioProductoEstado.kt
-│   ├── FormularioMovimientoEstado.kt
-│   ├── FormularioLoginEstado.kt
-│   └── ErroresLogin.kt
-├── repository/
-│   ├── InventarioRepository.kt        # Acceso a datos y lógica de stock
-│   └── DatosDePrueba.kt               # Usuarios y 12 productos iniciales
-├── viewmodel/
-│   ├── InventarioViewModel.kt         # Productos, movimientos y formularios
-│   ├── InventarioViewModelFactory.kt
-│   └── SesionViewModel.kt             # Sesión y permisos por rol
-├── navigation/
-│   ├── Rutas.kt
-│   └── AppNavHost.kt                  # NavHost y barra inferior según rol
+├── database/        # Room: KaijuDatabase, ProductoDao, MovimientoDao, Converters
+├── model/           # Producto, Movimiento, Usuario, Rol, formularios, LoginRequest, AuthResponse, UsuarioResponse, PokemonDto...
+├── remote/          # KaijuApiClient + KaijuApiService (backend), PokeApiClient + PokeApi (PokéAPI)
+├── repository/      # InventarioRepository, PokemonRepository, DatosDePrueba
+├── viewmodel/       # SesionViewModel, InventarioViewModel, UsuarioViewModel, PokedexViewModel y sus factories
+├── navigation/      # Rutas, AppNavHost
 └── ui/
-    ├── components/                    # TarjetaProducto, TarjetaMovimientos, IndicadorStock,
-    │                                  # BotonConPermisoCamara, RecursosNativosKaiju, etc.
-    ├── screen/
-    │   ├── PantallaLogin.kt
-    │   ├── PantallaCatalogo.kt
-    │   ├── PantallaDetalleProducto.kt
-    │   ├── PantallaFormularioProducto.kt
-    │   ├── PantallaMovimiento.kt
-    │   ├── PantallaHistorialMovimientos.kt
-    │   ├── PantallaAlertas.kt
-    │   └── PantallaRanking.kt
-    └── theme/                         # Color, Type, Theme
+    ├── components/  # TarjetaProducto, IndicadorStock, BotonConPermisoCamara, etc.
+    ├── screen/      # Login, Catalogo, Detalle, FormularioProducto, Movimiento, Historial, Alertas, Ranking, Usuarios, Pokedex
+    └── theme/
+app/src/test/        # Pruebas de código
+app/src/androidTest/ # Pruebas de emulación
+app/release/         # APK firmado
+llaves/              # Llave de práctica (.jks)
 ```
 
-## Requisitos y cómo ejecutar
+## Cómo ejecutar el proyecto
 
-- Android Studio (versión compatible con AGP 9.4.1) con JDK 11 o superior.
-- Emulador o teléfono con Android 7.0 (API 24) o superior.
+**Requisitos:** Android Studio compatible con AGP 9.4.1 (JDK 11 o superior) y un emulador o teléfono con Android 7.0 (API 24) o superior.
 
-1. Clonar o descargar el repositorio.
-2. Abrir la carpeta en Android Studio y esperar la sincronización de Gradle.
-3. Presionar Run ▶.
-4. En la pantalla de login, elegir un usuario de prueba para ingresar.
+1. **Clonar el repositorio de la app**, abrirlo en Android Studio y esperar la sincronización de Gradle.
+2. **Levantar el backend de usuarios** (repositorio enlazado arriba, su README explica cómo ejecutarlo). La app necesita un usuario existente en el backend para iniciar sesión.
+3. **Apuntar la app al backend.** La URL base está en una sola constante, `BASE_URL`, en `app/src/main/java/com/example/kaiju/remote/KaijuApiClient.kt`:
+   - Backend en una instancia **AWS EC2**: `http://<IP-PÚBLICA-DE-LA-INSTANCIA>:8080/api/`
+   - Backend en el **mismo computador** que el emulador: `http://10.0.2.2:8080/api/`
+4. Presionar Run ▶ en un emulador o teléfono (o instalar `app/release/app-release.apk`).
+5. Ingresar con un usuario del backend.
 
-La primera ejecución crea la base de datos `kaiju_database` y la precarga con los datos de prueba. Para reiniciarla, desinstalar la app o borrar sus datos desde Ajustes.
+> **Importante sobre la IP:** la instancia EC2 no se mantiene encendida todo el tiempo, y cada vez que se inicia puede cambiar su IP pública. Si la app dice "No se pudo conectar con el servidor", se inició la instancia con otra IP y hay que actualizar `BASE_URL` y volver a compilar. El APK de `app/release` fue generado con una IP anterior de la instancia, por lo que solo conecta mientras esa IP siga vigente. El funcionamiento con el backend se muestra en el video.
 
-## Limitaciones conocidas
-
-- El login es de demostración: no hay contraseñas ni validación contra backend real.
-- Las imágenes vinculadas desde la galería dependen de la persistencia de permisos locales (`takePersistableUriPermission`), por lo que podrían dejar de mostrarse si el usuario mueve o borra la foto original de su almacenamiento.
+La primera ejecución crea la base de datos local `kaiju_database` y la precarga con productos de prueba. Para reiniciarla, desinstalar la app o borrar sus datos desde Ajustes.
 
 ## Decisiones propias del equipo
 
-- Se decidió implementar un login de demostración sin backend: el usuario se elige entre tres perfiles de prueba y no hay contraseñas.
-- Se implementó **ML Kit** para el escaneo real de códigos QR/Barras mediante la cámara en lugar de un simulador estático, aplicando "Graceful Degradation" (degradación elegante) para permitir el ingreso manual si el usuario rechaza los permisos.
-- Se implementó la persistencia visual y actualización controlada en Room (migración destructiva versión 2) para integrar fotografías reales en la ficha técnica del producto seleccionadas desde la galería.
+- **Login contra el backend** con JWT, en lugar del login de demostración de la primera versión.
+- **ML Kit** para el escaneo real de códigos, con degradación elegante: si se rechaza el permiso de cámara, se permite el ingreso manual del código.
+- **Persistencia visual** en Room (migración destructiva a la versión 2) para guardar la foto de cada producto elegida desde la galería.
+- **Productos y movimientos locales, usuarios remotos**: el inventario funciona sin conexión; solo el login y la gestión de usuarios dependen del backend.
+-  **Reutilización y adaptación del backend**: se tomó como base un servicio Spring Boot previo del equipo (*Sonido Vivo*), clonándolo en un repositorio independiente (`kaiju-inventario-app-backend`) y desplegándolo en una carpeta separada dentro de la misma instancia AWS EC2 para adaptarlo a los roles y usuarios de Kaiju.
 
-## Enlace
+## Limitaciones conocidas
+
+- Las imágenes de la galería dependen de la persistencia de permisos locales (`takePersistableUriPermission`): podrían dejar de mostrarse si el usuario mueve o borra la foto original.
+- Sin conexión con el backend no se puede iniciar sesión ni gestionar usuarios.
+
+## Enlaces
 
 - Tablero de Trello: https://trello.com/invite/b/6ac68b3b7e9030283f8d51be/ATTI1a76cf2173b3135cc8caf071e90dd3912AD45153/kaiju-app
-
-## Easter egg: Pokédex (PokéAPI)
-
-**API:** PokéAPI (https://pokeapi.co)
-**Endpoint:** `GET https://pokeapi.co/api/v2/pokemon/{nombre}`
-
-### Cómo acceder
-En la pantalla de Login, tocar 5 veces seguidas el título de la barra superior.
-
-### Cómo probarlo
-- **Consulta exitosa:** buscar `pikachu` o un número entre 1 y 25.
-- **Entrada inválida:** dejar el campo vacío y presionar Buscar, o buscar un nombre que no existe.
-- **Falla de conexión:** activar modo avión, buscar un Pokémon que no se haya consultado antes y luego reactivar internet y presionar Reintentar.
-### Captura
-- <img width="800" height="800" alt="Screenshot_20261105_183038" src="https://github.com/user-attachments/assets/fa0648cb-bb65-4c49-bb07-b922eeca3bb3" />
-
+- Repositorio del backend: **https://github.com/sebastiantf1-gh/kaiju-inventario-app-backend.git**
