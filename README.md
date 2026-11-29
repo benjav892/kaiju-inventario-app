@@ -85,13 +85,14 @@ Es una API distinta del backend: solo se muestra, no se guarda y no toca los pro
 
 ## Pruebas
 
-**Pruebas de código** (`app/src/test`, Kotest + MockK + coroutines-test):
+**Pruebas de código** (10 pruebas unitarias en `app/src/test`, con Kotest + MockK + `coroutines-test`):
 
-- `InventarioViewModelSpec`: precio en cero se rechaza (RN-02) y ajuste sin motivo se rechaza (RN-04).
-- `InventarioRepositorySpec`: una salida mayor al stock se rechaza y no guarda nada (RN-01).
-- `SesionViewModelSpec`: un 401 muestra "Correo o contraseña incorrectos" y un login correcto deja al usuario activo con su rol.
+- `InventarioViewModelSpec` (2 pruebas): precio en cero se rechaza (RN-02) y ajuste sin motivo se rechaza (RN-04).
+- `InventarioRepositorySpec` (2 pruebas): una salida mayor al stock se rechaza y no guarda nada (RN-01), y una entrada suma al stock y se guarda junto con el movimiento.
+- `SesionViewModelSpec` (2 pruebas): un `401` muestra "Correo o contraseña incorrectos" y un login correcto deja al usuario activo con su rol.
+- `UsuariosViewModelSpec` (4 pruebas): carga de usuarios desde la API, rechazo local de nombre o apellido vacío sin llamar al backend, manejo de `409` cuando el correo ya está registrado y manejo de `409` al intentar eliminar la propia cuenta activa.
 
-**Pruebas de emulación** (`app/src/androidTest`, Compose UI Test): `LoginPantallaTest` abre la app y comprueba las validaciones del login en pantalla.
+**Pruebas de emulación** (2 pruebas en `app/src/androidTest`, Compose UI Test): `LoginPantallaTest` abre la app y comprueba las validaciones del login en pantalla (campos vacíos y formato de correo sin `@`).
 
 Cómo ejecutarlas:
 - Unitarias: clic derecho sobre `com.example.kaiju (test)` → Run, o `./gradlew testDebugUnitTest`.
@@ -101,12 +102,11 @@ Cómo ejecutarlas:
 
 El APK firmado en modo release está en [`app/release/app-release.apk`](app/release/app-release.apk). La firma se configura en `app/build.gradle.kts` (`signingConfigs`), que lee las credenciales desde `keystore.properties` (no se sube al repositorio). La llave de práctica del curso está en [`llaves/practica-curso.jks`](llaves/practica-curso.jks) (alias `practica`).
 
-Para generarlo: 
+Para generarlo:
 
 1. Ir a **Build → Generate Signed Bundle / APK...** y seleccionar **APK**.
 2. Seleccionar la llave `llaves/practica-curso.jks` e ingresar sus credenciales.
 3. Elegir la variante **release** y finalizar. El APK firmado se genera en `app/release/`.
-
 
 Contenido de la carpeta `llaves/`:
 
@@ -123,11 +123,11 @@ Signer #1 certificate DN: L=Buin, OU=Duoc, CN=Benjamin Vasquez
 Signer #1 certificate SHA-256 digest: 6fcdc1495625c9fe65113705ad1ed98f82546e95601ef8af6aa09c0adefa920e
 Signer #1 certificate SHA-1 digest: 20b8859e95fda3080f7a8ebabe4f6b480603ed9b
 ```
-capturas 
+
+**Capturas:**
 
 <img width="822" height="188" alt="apksigner (2)" src="https://github.com/user-attachments/assets/d4cc0346-aed3-4416-9e76-83ed4260049d" />
 <img width="523" height="223" alt="capturasllaves" src="https://github.com/user-attachments/assets/2c370a3f-9224-4e13-ae2c-80599becb9a1" />
-
 
 > La llave es solo de práctica, creada para este curso. No se usa en ninguna app real.
 
@@ -143,22 +143,180 @@ capturas
 ## Estructura del proyecto
 
 ```
-app/src/main/java/com/example/kaiju/
-├── MainActivity.kt
-├── database/        # Room: KaijuDatabase, ProductoDao, MovimientoDao, Converters
-├── model/           # Producto, Movimiento, Usuario, Rol, formularios, LoginRequest, AuthResponse, UsuarioResponse, PokemonDto...
-├── remote/          # KaijuApiClient + KaijuApiService (backend), PokeApiClient + PokeApi (PokéAPI)
-├── repository/      # InventarioRepository, PokemonRepository, DatosDePrueba
-├── viewmodel/       # SesionViewModel, InventarioViewModel, UsuarioViewModel, PokedexViewModel y sus factories
-├── navigation/      # Rutas, AppNavHost
-└── ui/
-    ├── components/  # TarjetaProducto, IndicadorStock, BotonConPermisoCamara, etc.
-    ├── screen/      # Login, Catalogo, Detalle, FormularioProducto, Movimiento, Historial, Alertas, Ranking, Usuarios, Pokedex
-    └── theme/
-app/src/test/        # Pruebas de código
-app/src/androidTest/ # Pruebas de emulación
-app/release/         # APK firmado
-llaves/              # Llave de práctica (.jks)
+kaiju-inventario-app-main/
+├─ .gradle/
+│  ├─ 9.6.0/
+│  │  ├─ checksums/
+│  │  │  └─ checksums.lock
+│  │  ├─ executionHistory/
+│  │  │  └─ executionHistory.lock
+│  │  ├─ expanded/
+│  │  ├─ fileChanges/
+│  │  │  └─ last-build.bin
+│  │  ├─ fileHashes/
+│  │  │  ├─ fileHashes.bin
+│  │  │  └─ fileHashes.lock
+│  │  ├─ vcsMetadata/
+│  │  └─ gc.properties
+│  ├─ buildOutputCleanup/
+│  │  ├─ buildOutputCleanup.lock
+│  │  └─ cache.properties
+│  └─ vcs-1/
+│     └─ gc.properties
+├─ app/
+│  ├─ release/
+│  │  ├─ app-release.apk
+│  │  └─ output-metadata.json
+│  ├─ src/
+│  │  ├─ androidTest/
+│  │  │  └─ java/
+│  │  │     └─ com/
+│  │  │        └─ example/
+│  │  │           └─ kaiju/
+│  │  │              └─ LoginPantallaTest.kt
+│  │  ├─ main/
+│  │  │  ├─ java/
+│  │  │  │  └─ com/
+│  │  │  │     └─ example/
+│  │  │  │        └─ kaiju/
+│  │  │  │           ├─ database/
+│  │  │  │           │  ├─ Converters.kt
+│  │  │  │           │  ├─ KaijuDatabase.kt
+│  │  │  │           │  ├─ MovimientoDao.kt
+│  │  │  │           │  └─ ProductoDao.kt
+│  │  │  │           ├─ model/
+│  │  │  │           │  ├─ AuthResponse.kt
+│  │  │  │           │  ├─ ErroresLogin.kt
+│  │  │  │           │  ├─ FormularioLoginEstado.kt
+│  │  │  │           │  ├─ FormularioMovimientoEstado.kt
+│  │  │  │           │  ├─ FormularioProductoEstado.kt
+│  │  │  │           │  ├─ LoginRequest.kt
+│  │  │  │           │  ├─ Movimiento.kt
+│  │  │  │           │  ├─ PokemonDto.kt
+│  │  │  │           │  ├─ Producto.kt
+│  │  │  │           │  ├─ Rol.kt
+│  │  │  │           │  ├─ TipoMovimiento.kt
+│  │  │  │           │  ├─ Usuario.kt
+│  │  │  │           │  ├─ UsuarioCreateRequest.kt
+│  │  │  │           │  ├─ UsuarioResponse.kt
+│  │  │  │           │  └─ UsuarioUpdateRequest.kt
+│  │  │  │           ├─ navigation/
+│  │  │  │           │  ├─ AppNavHost.kt
+│  │  │  │           │  └─ Rutas.kt
+│  │  │  │           ├─ remote/
+│  │  │  │           │  ├─ KaijuApiClient.kt
+│  │  │  │           │  ├─ KaijuApiService.kt
+│  │  │  │           │  ├─ PokeApi.kt
+│  │  │  │           │  └─ PokeApiClient.kt
+│  │  │  │           ├─ repository/
+│  │  │  │           │  ├─ DatosDePrueba.kt
+│  │  │  │           │  ├─ InventarioRepository.kt
+│  │  │  │           │  └─ PokemonRepository.kt
+│  │  │  │           ├─ ui/
+│  │  │  │           │  ├─ components/
+│  │  │  │           │  │  ├─ BarraSuperior.kt
+│  │  │  │           │  │  ├─ BotonCerrarSesion.kt
+│  │  │  │           │  │  ├─ BotonConPermisoCamara.kt
+│  │  │  │           │  │  ├─ BotonFlotanteAgregar.kt
+│  │  │  │           │  │  ├─ BotonMarcar.kt
+│  │  │  │           │  │  ├─ IndicadorStock.kt
+│  │  │  │           │  │  ├─ ListaProductos.kt
+│  │  │  │           │  │  ├─ RecursosNativosKaiju.kt
+│  │  │  │           │  │  ├─ TarjetaMovimientos.kt
+│  │  │  │           │  │  ├─ TarjetaProducto.kt
+│  │  │  │           │  │  └─ TarjetaProductoAlerta.kt
+│  │  │  │           │  ├─ screen/
+│  │  │  │           │  │  ├─ PantallaAlertas.kt
+│  │  │  │           │  │  ├─ PantallaCatalogo.kt
+│  │  │  │           │  │  ├─ PantallaDetalleProducto.kt
+│  │  │  │           │  │  ├─ PantallaFormularioProducto.kt
+│  │  │  │           │  │  ├─ PantallaHistorialMovimientos.kt
+│  │  │  │           │  │  ├─ PantallaLogin.kt
+│  │  │  │           │  │  ├─ PantallaMovimiento.kt
+│  │  │  │           │  │  ├─ PantallaPokedex.kt
+│  │  │  │           │  │  ├─ PantallaRanking.kt
+│  │  │  │           │  │  └─ PantallaUsuarios.kt
+│  │  │  │           │  └─ theme/
+│  │  │  │           │     ├─ Color.kt
+│  │  │  │           │     ├─ Theme.kt
+│  │  │  │           │     └─ Type.kt
+│  │  │  │           ├─ viewmodel/
+│  │  │  │           │  ├─ InventarioViewModel.kt
+│  │  │  │           │  ├─ InventarioViewModelFactory.kt
+│  │  │  │           │  ├─ PokedexUiState.kt
+│  │  │  │           │  ├─ PokedexViewModel.kt
+│  │  │  │           │  ├─ PokedexViewModelFactory.kt
+│  │  │  │           │  ├─ SesionViewModel.kt
+│  │  │  │           │  ├─ UsuarioUiState.kt
+│  │  │  │           │  └─ UsuarioViewModel.kt
+│  │  │  │           └─ MainActivity.kt
+│  │  │  ├─ keepRules/
+│  │  │  │  └─ rules.keep
+│  │  │  ├─ res/
+│  │  │  │  ├─ drawable/
+│  │  │  │  │  ├─ ic_launcher_background.xml
+│  │  │  │  │  └─ ic_launcher_foreground.xml
+│  │  │  │  ├─ mipmap-anydpi-v26/
+│  │  │  │  │  ├─ ic_launcher_round.xml
+│  │  │  │  │  └─ ic_launcher.xml
+│  │  │  │  ├─ mipmap-hdpi/
+│  │  │  │  │  ├─ ic_launcher_foreground.webp
+│  │  │  │  │  ├─ ic_launcher_round.webp
+│  │  │  │  │  └─ ic_launcher.webp
+│  │  │  │  ├─ mipmap-mdpi/
+│  │  │  │  │  ├─ ic_launcher_foreground.webp
+│  │  │  │  │  ├─ ic_launcher_round.webp
+│  │  │  │  │  └─ ic_launcher.webp
+│  │  │  │  ├─ mipmap-xhdpi/
+│  │  │  │  │  ├─ ic_launcher_foreground.webp
+│  │  │  │  │  ├─ ic_launcher_round.webp
+│  │  │  │  │  └─ ic_launcher.webp
+│  │  │  │  ├─ mipmap-xxhdpi/
+│  │  │  │  │  ├─ ic_launcher_foreground.webp
+│  │  │  │  │  ├─ ic_launcher_round.webp
+│  │  │  │  │  └─ ic_launcher.webp
+│  │  │  │  ├─ mipmap-xxxhdpi/
+│  │  │  │  │  ├─ ic_launcher_foreground.webp
+│  │  │  │  │  ├─ ic_launcher_round.webp
+│  │  │  │  │  └─ ic_launcher.webp
+│  │  │  │  ├─ values/
+│  │  │  │  │  ├─ colors.xml
+│  │  │  │  │  ├─ ic_launcher_background.xml
+│  │  │  │  │  ├─ strings.xml
+│  │  │  │  │  └─ themes.xml
+│  │  │  │  └─ xml/
+│  │  │  │     ├─ backup_rules.xml
+│  │  │  │     └─ data_extraction_rules.xml
+│  │  │  ├─ AndroidManifest.xml
+│  │  │  └─ ic_launcher-playstore.png
+│  │  └─ test/
+│  │     └─ java/
+│  │        └─ com/
+│  │           └─ example/
+│  │              └─ kaiju/
+│  │                 ├─ InventarioRespositorySpec.kt
+│  │                 ├─ InventarioViewModelSpec.kt
+│  │                 ├─ SesionViewModelSpec.kt
+│  │                 └─ UsuariosViewModelSpec.kt
+│  ├─ .gitignore
+│  └─ build.gradle.kts
+├─ gradle/
+│  ├─ wrapper/
+│  │  ├─ gradle-wrapper.jar
+│  │  └─ gradle-wrapper.properties
+│  ├─ gradle-daemon-jvm.properties
+│  └─ libs.versions.toml
+├─ llaves/
+│  └─ practica-curso.jks
+├─ .gitignore
+├─ build.gradle.kts
+├─ gradle.properties
+├─ gradlew
+├─ gradlew.bat
+├─ README.md
+└─ settings.gradle.kts
+
+
 ```
 
 ## Cómo ejecutar el proyecto
@@ -183,7 +341,7 @@ La primera ejecución crea la base de datos local `kaiju_database` y la precarga
 - **ML Kit** para el escaneo real de códigos, con degradación elegante: si se rechaza el permiso de cámara, se permite el ingreso manual del código.
 - **Persistencia visual** en Room (migración destructiva a la versión 2) para guardar la foto de cada producto elegida desde la galería.
 - **Productos y movimientos locales, usuarios remotos**: el inventario funciona sin conexión; solo el login y la gestión de usuarios dependen del backend.
--  **Reutilización y adaptación del backend**: se tomó como base un servicio Spring Boot previo del equipo (*Sonido Vivo*), clonándolo en un repositorio independiente (`kaiju-inventario-app-backend`) y desplegándolo en una carpeta separada dentro de la misma instancia AWS EC2 para adaptarlo a los roles y usuarios de Kaiju.
+- **Reutilización y adaptación del backend**: se tomó como base un servicio Spring Boot previo del equipo (*Sonido Vivo*), clonándolo en un repositorio independiente (`kaiju-inventario-app-backend`) y desplegándolo en una carpeta separada dentro de la misma instancia AWS EC2 para adaptarlo a los roles y usuarios de Kaiju.
 
 ## Limitaciones conocidas
 
