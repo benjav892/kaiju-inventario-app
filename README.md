@@ -326,12 +326,11 @@ kaiju-inventario-app-main/
 1. **Clonar el repositorio de la app**, abrirlo en Android Studio y esperar la sincronización de Gradle.
 2. **Levantar el backend de usuarios** (repositorio enlazado arriba, su README explica cómo ejecutarlo). La app necesita un usuario existente en el backend para iniciar sesión.
 3. **Apuntar la app al backend.** La URL base está en una sola constante, `BASE_URL`, en `app/src/main/java/com/example/kaiju/remote/KaijuApiClient.kt`:
-   - Backend en una instancia **AWS EC2**: `http://<IP-PÚBLICA-DE-LA-INSTANCIA>:8080/api/`
+   - Backend en **AWS EC2 (Elastic IP principal)**: `http://34.232.163.85:8080/api/`
    - Backend en el **mismo computador** que el emulador: `http://10.0.2.2:8080/api/`
 4. Presionar Run ▶ en un emulador o teléfono (o instalar `app/release/app-release.apk`).
 5. Ingresar con un usuario del backend.
 
-> **Importante sobre la IP:** la instancia EC2 no se mantiene encendida todo el tiempo, y cada vez que se inicia puede cambiar su IP pública. Si la app dice "No se pudo conectar con el servidor", se inició la instancia con otra IP y hay que actualizar `BASE_URL` y volver a compilar. El APK de `app/release` fue generado con una IP anterior de la instancia, por lo que solo conecta mientras esa IP siga vigente. El funcionamiento con el backend se muestra en el video.
 
 La primera ejecución crea la base de datos local `kaiju_database` y la precarga con productos de prueba. Para reiniciarla, desinstalar la app o borrar sus datos desde Ajustes.
 
@@ -352,3 +351,4 @@ La primera ejecución crea la base de datos local `kaiju_database` y la precarga
 
 - Tablero de Trello: https://trello.com/invite/b/6ac68b3b7e9030283f8d51be/ATTI1a76cf2173b3135cc8caf071e90dd3912AD45153/kaiju-app
 - Repositorio del backend: **https://github.com/sebastiantf1-gh/kaiju-inventario-app-backend.git**
+- Documentación API (Swagger UI en AWS EC2): `http://34.232.163.85:8080/api/swagger-ui/index.html#/`
