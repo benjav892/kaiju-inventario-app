@@ -9,7 +9,7 @@ import java.util.concurrent.TimeUnit
 object KaijuApiClient {
 
     // Cambiar IP si se reinicia la instancia EC2 y cambia su IP pública
-    private const val BASE_URL = "http://35.173.204.211:8080/api/"
+    private const val BASE_URL = "http://34.232.163.85:8080/api/"
 
     // Token JWT en memoria durante la sesión activa
     @Volatile
