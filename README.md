@@ -338,7 +338,7 @@ La primera ejecución crea la base de datos local `kaiju_database` y la precarga
 
 - **Login contra el backend** con JWT, en lugar del login de demostración de la primera versión.
 - **ML Kit** para el escaneo real de códigos, con degradación elegante: si se rechaza el permiso de cámara, se permite el ingreso manual del código.
-- **Persistencia visual** en Room (migración destructiva a la versión 2) para guardar la foto de cada producto elegida desde la galería.
+- **Persistencia local con migración explícita (`MIGRATION_1_2`)** en Room para actualizar la base de datos a la versión 2 (soporte de `detalle` e `imagenUri` desde galería) preservando los productos y movimientos existentes sin borrar datos del usuario.
 - **Productos y movimientos locales, usuarios remotos**: el inventario funciona sin conexión; solo el login y la gestión de usuarios dependen del backend.
 - **Reutilización y adaptación del backend**: se tomó como base un servicio Spring Boot previo del equipo (*Sonido Vivo*), clonándolo en un repositorio independiente (`kaiju-inventario-app-backend`) y desplegándolo en una carpeta separada dentro de la misma instancia AWS EC2 para adaptarlo a los roles y usuarios de Kaiju.
 
