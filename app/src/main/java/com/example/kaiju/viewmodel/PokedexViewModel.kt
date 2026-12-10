@@ -2,7 +2,7 @@ package com.example.kaiju.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.kaiju.repository.PokemonRepository
+import com.example.kaiju.repository.RepositorioPokemon
 import com.google.gson.JsonParseException
 
 import java.io.IOException
@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
 
-class PokedexViewModel(private val repository: PokemonRepository) : ViewModel() {
+class PokedexViewModel(private val repository: RepositorioPokemon) : ViewModel() {
     private val _uiState = MutableStateFlow(PokedexUiState())
     val uiState = _uiState.asStateFlow() // La pantalla solo puede observarlo.
 

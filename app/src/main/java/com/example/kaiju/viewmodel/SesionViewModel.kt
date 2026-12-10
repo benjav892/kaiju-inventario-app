@@ -107,23 +107,17 @@ class SesionViewModel(
     }
 
     fun puedeGestionarUsuarios(): Boolean =
-        _usuarioActivo.value?.rol == Rol.ADMINISTRADOR
+        _usuarioActivo.value?.rol?.puedeGestionarUsuarios() == true
 
     fun puedeCrearEditarProductos(): Boolean =
-        _usuarioActivo.value?.rol == Rol.ADMINISTRADOR
+        _usuarioActivo.value?.rol?.puedeCrearEditarProductos() == true
 
     fun puedeVerAlertas(): Boolean =
-        _usuarioActivo.value?.rol == Rol.ADMINISTRADOR ||
-                _usuarioActivo.value?.rol == Rol.ENCARGADO_INVENTARIO
+        _usuarioActivo.value?.rol?.puedeVerAlertas() == true
 
     fun puedeVerHistorialMovimientos(): Boolean =
-        _usuarioActivo.value?.rol == Rol.ADMINISTRADOR
+        _usuarioActivo.value?.rol?.puedeVerHistorialMovimientos() == true
 
     fun obtenerTiposMovimientoPermitidos(): List<TipoMovimiento> =
-        when (_usuarioActivo.value?.rol) {
-            Rol.VENDEDOR -> listOf(TipoMovimiento.SALIDA_VENTA)
-            Rol.ENCARGADO_INVENTARIO -> TipoMovimiento.entries
-            Rol.ADMINISTRADOR -> listOf(TipoMovimiento.ENTRADA, TipoMovimiento.AJUSTE)
-            null -> emptyList()
-        }
+        _usuarioActivo.value?.rol?.tiposMovimientoPermitidos().orEmpty()
 }

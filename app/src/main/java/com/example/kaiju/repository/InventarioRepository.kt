@@ -10,34 +10,34 @@ import kotlinx.coroutines.flow.Flow
 class InventarioRepository(
     private val productoDao: ProductoDao,
     private val movimientoDao: MovimientoDao
-) {
-    val productos: Flow<List<Producto>> = productoDao.obtenerTodos()
-    val movimientos: Flow<List<Movimiento>> = movimientoDao.obtenerTodos()
+) : RepositorioInventario {
+    override val productos: Flow<List<Producto>> = productoDao.obtenerTodos()
+    override val movimientos: Flow<List<Movimiento>> = movimientoDao.obtenerTodos()
 
-    fun obtenerMovimientosPorProducto(codigo: String): Flow<List<Movimiento>> {
+    override fun obtenerMovimientosPorProducto(codigo: String): Flow<List<Movimiento>> {
         return movimientoDao.obtenerPorProducto(codigo)
     }
 
-    suspend fun obtenerProductoPorCodigo(codigo: String): Producto? {
+    override suspend fun obtenerProductoPorCodigo(codigo: String): Producto? {
         return productoDao.obtenerPorCodigo(codigo)
     }
 
-    suspend fun insertarProducto(producto: Producto) {
+    override suspend fun insertarProducto(producto: Producto) {
         productoDao.insertar(producto)
     }
 
-    suspend fun actualizarProducto(producto: Producto) {
+    override suspend fun actualizarProducto(producto: Producto) {
         productoDao.actualizar(producto)
     }
 
-    suspend fun precargarDatosSiEstaVacia() {
+    override suspend fun precargarDatosSiEstaVacia() {
         if (productoDao.contarProductos() == 0) {
             productoDao.insertarTodos(DatosDePrueba.productosIniciales)
             movimientoDao.insertarTodos(DatosDePrueba.movimientosIniciales)
         }
     }
 
-    suspend fun registrarMovimiento(movimiento: Movimiento): Result<Unit> {
+    override suspend fun registrarMovimiento(movimiento: Movimiento): Result<Unit> {
         return try {
             val producto = productoDao.obtenerPorCodigo(movimiento.codigoProducto)
                 ?: return Result.failure(Exception("Producto no encontrado"))
