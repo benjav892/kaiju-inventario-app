@@ -1,8 +1,15 @@
-# Kaiju — Inventario
+# Kaiju — Inventario (EFT DSY1105)
+
+**Asignatura:** Desarrollo de Aplicaciones Móviles (`DSY1105` — Sección `002D`) | **Evaluación:** Examen Final Transversal (EFT) | **Equipo:** 10 | **Docente:** Michael Catalán
 
 Aplicación Android para la gestión y trazabilidad de inventario de Kaiju (tienda de ropa): control de stock, registro de movimientos, alertas de stock bajo y ranking de ventas, según el perfil de cada usuario. Los usuarios y sus perfiles se gestionan en un backend propio, al que la app se conecta con Retrofit.
 
-Proyecto del ramo **Desarrollo de Aplicaciones Móviles (DSY1105, Duoc UC)**, Experiencia 3.
+### Enlaces del proyecto y entregables EFT
+
+- **Repositorio del backend:** **https://github.com/sebastiantf1-gh/kaiju-inventario-app-backend**
+- **Documentación del proyecto (Google Drive):** **https://drive.google.com/drive/folders/13s2WA4ZzId82Q_gFcIXx0CrANyvlLMMP?usp=drive_link**
+- **Video de presentación EFT (MP4 directo):** **<PEGAR_ENLACE_DIRECTO_VIDEO_EFT>**
+- **Tablero de planificación (Trello):** **https://trello.com/b/aqed8e5i/kaiju-app**
 
 ## Integrantes
 
@@ -29,12 +36,12 @@ Proyecto del ramo **Desarrollo de Aplicaciones Móviles (DSY1105, Duoc UC)**, Ex
 ## Perfiles y permisos
 
 | Perfil | Qué puede hacer |
-|---|---|
+| --- | --- |
 | `ADMINISTRADOR` | Gestionar usuarios, crear y editar productos, ver historial, catálogo, detalle y alertas. Movimientos: `ENTRADA` y `AJUSTE`. |
 | `ENCARGADO_INVENTARIO` | Ver catálogo, detalle y alertas. Movimientos: `ENTRADA`, `SALIDA_VENTA`, `SALIDA_CONSUMO` y `AJUSTE`. |
 | `VENDEDOR` | Ver catálogo y detalle. Movimientos: solo `SALIDA_VENTA`. |
 
-El rol viene del backend (`Rol.desdeBackend`): `Administrador` → administrador, `Encargado de inventario` → encargado de inventario, cualquier otro valor → vendedor. La barra inferior se adapta al rol.
+El rol viene del backend (`Rol.desdeBackend`): `Administrador` → administrador, `Encargado de inventario` → encargado de inventario, cualquier otro valor → vendedor. Cada perfil resuelve sus permisos y movimientos habilitados mediante polimorfismo en `Rol`, y la barra inferior se adapta automáticamente al rol autenticado.
 
 ## Reglas de negocio
 
@@ -53,12 +60,12 @@ El rol viene del backend (`Rol.desdeBackend`): `Administrador` → administrador
 
 ## Backend de usuarios y endpoints
 
-Repositorio del backend: **https://github.com/sebastiantf1-gh/kaiju-inventario-app-backend.git**
+Repositorio del backend: **https://github.com/sebastiantf1-gh/kaiju-inventario-app-backend**
 
 El backend (Java 21 + Spring Boot, autenticación con JWT) corre con el prefijo `/api`. La app lo consume con Retrofit (`KaijuApiService`). Endpoints usados:
 
 | Método | Ruta | Uso en la app |
-|---|---|---|
+| --- | --- | --- |
 | `POST` | `/api/v1/auth/login` | Iniciar sesión (devuelve token y usuario con su rol) |
 | `GET` | `/api/v1/usuarios` | Listar usuarios |
 | `POST` | `/api/v1/usuarios` | Crear usuario |
@@ -71,7 +78,7 @@ Todas las rutas, salvo el login, envían el token en el encabezado `Authorizatio
 
 ## API externa: Pokédex (PokéAPI)
 
-**API:** PokéAPI (https://pokeapi.co)
+**API:** PokéAPI (https://pokeapi.co)  
 **Endpoint:** `GET https://pokeapi.co/api/v2/pokemon/{nombre}`
 
 Es una API distinta del backend: solo se muestra, no se guarda y no toca los productos ni los usuarios.
@@ -83,24 +90,39 @@ Es una API distinta del backend: solo se muestra, no se guarda y no toca los pro
 - Entrada inválida: dejar el campo vacío y presionar Buscar, o buscar un nombre que no existe.
 - Falla de conexión: activar modo avión, buscar un Pokémon no consultado antes, reactivar internet y presionar Reintentar.
 
-## Pruebas
+## Pruebas y cobertura
 
-**Pruebas de código** (10 pruebas unitarias en `app/src/test`, con Kotest + MockK + `coroutines-test`):
+**Pruebas unitarias** (**105 pruebas aprobadas** en 7 suites dentro de `app/src/test`, con Kotest + MockK + `coroutines-test`):
 
-- `InventarioViewModelSpec` (2 pruebas): precio en cero se rechaza (RN-02) y ajuste sin motivo se rechaza (RN-04).
-- `InventarioRepositorySpec` (2 pruebas): una salida mayor al stock se rechaza y no guarda nada (RN-01), y una entrada suma al stock y se guarda junto con el movimiento.
-- `SesionViewModelSpec` (2 pruebas): un `401` muestra "Correo o contraseña incorrectos" y un login correcto deja al usuario activo con su rol.
-- `UsuariosViewModelSpec` (4 pruebas): carga de usuarios desde la API, rechazo local de nombre o apellido vacío sin llamar al backend, manejo de `409` cuando el correo ya está registrado y manejo de `409` al intentar eliminar la propia cuenta activa.
+- `InventarioRepositorySpec`: reglas de stock `RN-01`, `RN-05` y `RN-06`, entradas, ajustes, transacciones atómicas, precarga inicial y manejo de errores de base de datos.
+- `InventarioViewModelSpec`: validaciones de formulario de productos (`RN-02`, `RN-03`) y movimientos (`RN-04`, cantidades inválidas), edición, actualización de imagen y recorrido completo contra el repositorio.
+- `SesionViewModelSpec`: autenticación contra backend (`200`, `401`, errores de red), asignación de rol desde el servidor, permisos por perfil y cierre de sesión.
+- `UsuariosViewModelSpec`: CRUD completo de usuarios contra la API, validaciones locales de campos y manejo de errores HTTP (`400`, `401`, `403`, `404`, `409` por correo duplicado o intento de autoeliminación).
+- `PokemonRepositorySpec`: normalización de consultas, caché en memoria por nombre y número, y propagación de errores de red sin contaminar la caché.
+- `PokedexViewModelSpec`: validación de consulta vacía, prevención de solicitudes simultáneas, respuesta exitosa y manejo de errores `404`, `5xx`, `IOException`, `JsonParseException` y cancelación de corrutinas.
+- `RolConvertersSpec`: mapeo de roles desde backend (`Rol.desdeBackend`), verificación polimórfica de permisos/movimientos por perfil y conversión bidireccional de `TipoMovimiento` en Room (`Converters`).
+
+**Cobertura real del código lógico** (ejecutada sobre `app/src/test` con Android Studio Coverage):
+
+| Paquete | Cobertura de líneas | Cobertura de ramas |
+| --- | :---: | :---: |
+| `repository` | **100%** (223 / 223) | **100%** (12 / 12) |
+| `viewmodel` | **96%** (347 / 360) | **89%** (140 / 157) |
+| `model` | **90%** (108 / 119) | **87%** (7 / 8) |
+| **Subtotal lógica pura (`repository` + `viewmodel` + `model`)** | **96,6%** (678 / 702) | **90,9%** |
+| **Total lógico incluyendo `Converters` (100%) y `remote`** | **92,9%** (684 / 736) | — |
+
+*(El detalle completo de casos, capturas de ejecución y reporte HTML se encuentra en `DSY1105_002D_Equipo10_Informe_Testing.pdf` dentro de la carpeta Drive del equipo).*
 
 **Pruebas de emulación** (2 pruebas en `app/src/androidTest`, Compose UI Test): `LoginPantallaTest` abre la app y comprueba las validaciones del login en pantalla (campos vacíos y formato de correo sin `@`).
 
 Cómo ejecutarlas:
-- Unitarias: clic derecho sobre `com.example.kaiju (test)` → Run, o `./gradlew testDebugUnitTest`.
-- Emulación: con un emulador abierto, clic derecho sobre `com.example.kaiju (androidTest)` → Run.
+- Unitarias: clic derecho sobre `com.example.kaiju (test)` → **Run** (o **Run with Coverage**), o mediante terminal con `./gradlew testDebugUnitTest`.
+- Emulación: con un emulador abierto, clic derecho sobre `com.example.kaiju (androidTest)` → **Run**.
 
 ## APK firmado
 
-El APK firmado en modo release está en [`app/release/app-release.apk`](app/release/app-release.apk). La firma se configura en `app/build.gradle.kts` (`signingConfigs`), que lee las credenciales desde `keystore.properties` (no se sube al repositorio). La llave de práctica del curso está en [`llaves/practica-curso.jks`](llaves/practica-curso.jks) (alias `practica`).
+El APK firmado en modo release está en [`app/release/app-release.apk`](app/release/app-release.apk). La firma se configura en `app/build.gradle.kts` (`signingConfigs`), que lee las credenciales desde `keystore.properties` (excluido del repositorio). La llave académica del curso está en [`llaves/practica-curso.jks`](llaves/practica-curso.jks) (alias `practica`).
 
 Para generarlo:
 
@@ -129,13 +151,13 @@ Signer #1 certificate SHA-1 digest: 20b8859e95fda3080f7a8ebabe4f6b480603ed9b
 <img width="822" height="188" alt="apksigner (2)" src="https://github.com/user-attachments/assets/d4cc0346-aed3-4416-9e76-83ed4260049d" />
 <img width="523" height="223" alt="capturasllaves" src="https://github.com/user-attachments/assets/2c370a3f-9224-4e13-ae2c-80599becb9a1" />
 
-> La llave es solo de práctica, creada para este curso. No se usa en ninguna app real.
+> La llave es solo de práctica, creada exclusivamente para este curso. No se usa en ninguna app real.
 
 ## Tecnologías
 
 - Kotlin y Jetpack Compose (Material 3), Navigation Compose
-- Arquitectura MVVM con `StateFlow`
-- Room 2.8.4 con KSP (persistencia local)
+- Arquitectura MVVM con `StateFlow` y contratos por interfaz (`RepositorioInventario`, `RepositorioPokemon`)
+- Room 2.8.4 con KSP (persistencia local y migración explícita `MIGRATION_1_2`)
 - Retrofit 3 + Gson (backend y PokéAPI), Coil 3 (imágenes), ML Kit (escáner)
 - Android Gradle Plugin 9.4.1, Kotlin 2.2.10, Gradle 9.6.0
 - `minSdk` 24, `targetSdk` / `compileSdk` 37
@@ -144,25 +166,6 @@ Signer #1 certificate SHA-1 digest: 20b8859e95fda3080f7a8ebabe4f6b480603ed9b
 
 ```
 kaiju-inventario-app-main/
-├─ .gradle/
-│  ├─ 9.6.0/
-│  │  ├─ checksums/
-│  │  │  └─ checksums.lock
-│  │  ├─ executionHistory/
-│  │  │  └─ executionHistory.lock
-│  │  ├─ expanded/
-│  │  ├─ fileChanges/
-│  │  │  └─ last-build.bin
-│  │  ├─ fileHashes/
-│  │  │  ├─ fileHashes.bin
-│  │  │  └─ fileHashes.lock
-│  │  ├─ vcsMetadata/
-│  │  └─ gc.properties
-│  ├─ buildOutputCleanup/
-│  │  ├─ buildOutputCleanup.lock
-│  │  └─ cache.properties
-│  └─ vcs-1/
-│     └─ gc.properties
 ├─ app/
 │  ├─ release/
 │  │  ├─ app-release.apk
@@ -211,7 +214,9 @@ kaiju-inventario-app-main/
 │  │  │  │           ├─ repository/
 │  │  │  │           │  ├─ DatosDePrueba.kt
 │  │  │  │           │  ├─ InventarioRepository.kt
-│  │  │  │           │  └─ PokemonRepository.kt
+│  │  │  │           │  ├─ PokemonRepository.kt
+│  │  │  │           │  ├─ RepositorioInventario.kt
+│  │  │  │           │  └─ RepositorioPokemon.kt
 │  │  │  │           ├─ ui/
 │  │  │  │           │  ├─ components/
 │  │  │  │           │  │  ├─ BarraSuperior.kt
@@ -296,6 +301,9 @@ kaiju-inventario-app-main/
 │  │              └─ kaiju/
 │  │                 ├─ InventarioRespositorySpec.kt
 │  │                 ├─ InventarioViewModelSpec.kt
+│  │                 ├─ PokedexViewModelSpec.kt
+│  │                 ├─ PokemonRepositorySpec.kt
+│  │                 ├─ RolConvertersSpec.kt
 │  │                 ├─ SesionViewModelSpec.kt
 │  │                 └─ UsuariosViewModelSpec.kt
 │  ├─ .gitignore
@@ -316,7 +324,6 @@ kaiju-inventario-app-main/
 ├─ README.md
 └─ settings.gradle.kts
 
-
 ```
 
 ## Cómo ejecutar el proyecto
@@ -324,19 +331,19 @@ kaiju-inventario-app-main/
 **Requisitos:** Android Studio compatible con AGP 9.4.1 (JDK 11 o superior) y un emulador o teléfono con Android 7.0 (API 24) o superior.
 
 1. **Clonar el repositorio de la app**, abrirlo en Android Studio y esperar la sincronización de Gradle.
-2. **Levantar el backend de usuarios** (repositorio enlazado arriba, su README explica cómo ejecutarlo). La app necesita un usuario existente en el backend para iniciar sesión.
-3. **Apuntar la app al backend.** La URL base está en una sola constante, `BASE_URL`, en `app/src/main/java/com/example/kaiju/remote/KaijuApiClient.kt`:
-   - Backend en **AWS EC2 (Elastic IP principal)**: `http://34.232.163.85:8080/api/`
-   - Backend en el **mismo computador** que el emulador: `http://10.0.2.2:8080/api/`
+2. **Levantar el backend de usuarios** (repositorio enlazado arriba; su README explica cómo ejecutarlo). La app necesita un usuario existente en el backend para iniciar sesión.
+3. **Apuntar la app al backend.** La URL base está configurada en `BASE_URL`, en `app/src/main/java/com/example/kaiju/remote/KaijuApiClient.kt`:
+    - Backend en **AWS EC2 (Elastic IP principal)**: `http://34.232.163.85:8080/api/`
+    - Backend en el **mismo computador** que el emulador: `http://10.0.2.2:8080/api/`
 4. Presionar Run ▶ en un emulador o teléfono (o instalar `app/release/app-release.apk`).
 5. Ingresar con un usuario del backend.
-
 
 La primera ejecución crea la base de datos local `kaiju_database` y la precarga con productos de prueba. Para reiniciarla, desinstalar la app o borrar sus datos desde Ajustes.
 
 ## Decisiones propias del equipo
 
 - **Login contra el backend** con JWT, en lugar del login de demostración de la primera versión.
+- **POO explícita en dominio y datos**: se definieron las interfaces `RepositorioInventario` y `RepositorioPokemon` para desacoplar ViewModels de sus implementaciones, además de métodos polimórficos en `Rol` para encapsular permisos y movimientos habilitados por perfil.
 - **ML Kit** para el escaneo real de códigos, con degradación elegante: si se rechaza el permiso de cámara, se permite el ingreso manual del código.
 - **Persistencia local con migración explícita (`MIGRATION_1_2`)** en Room para actualizar la base de datos a la versión 2 (soporte de `detalle` e `imagenUri` desde galería) preservando los productos y movimientos existentes sin borrar datos del usuario.
 - **Productos y movimientos locales, usuarios remotos**: el inventario funciona sin conexión; solo el login y la gestión de usuarios dependen del backend.
@@ -349,6 +356,8 @@ La primera ejecución crea la base de datos local `kaiju_database` y la precarga
 
 ## Enlaces
 
-- Tablero de Trello: https://trello.com/invite/b/6ac68b3b7e9030283f8d51be/ATTI1a76cf2173b3135cc8caf071e90dd3912AD45153/kaiju-app
-- Repositorio del backend: **https://github.com/sebastiantf1-gh/kaiju-inventario-app-backend.git**
-- Documentación API (Swagger UI en AWS EC2): `http://34.232.163.85:8080/api/swagger-ui/index.html#/`
+- **Tablero de Trello:** **https://trello.com/b/aqed8e5i/kaiju-app**
+- **Repositorio del backend:** **https://github.com/sebastiantf1-gh/kaiju-inventario-app-backend**
+- **Documentación API (Swagger UI en AWS EC2):** **http://34.232.163.85:8080/api/swagger-ui/index.html#/**
+- **Documentación del proyecto (Google Drive):** **https://drive.google.com/drive/folders/13s2WA4ZzId82Q_gFcIXx0CrANyvlLMMP?usp=drive_link**
+- **Video de presentación EFT (MP4 directo):** `<ENLACE_DIRECTO_VIDEO_EFT>`
