@@ -8,7 +8,7 @@ Aplicación Android para la gestión y trazabilidad de inventario de Kaiju (tien
 
 - **Repositorio del backend:** **https://github.com/sebastiantf1-gh/kaiju-inventario-app-backend**
 - **Documentación del proyecto (Google Drive):** **https://drive.google.com/drive/folders/13s2WA4ZzId82Q_gFcIXx0CrANyvlLMMP?usp=drive_link**
-- **Video de presentación EFT (MP4 directo):** **<PEGAR_ENLACE_DIRECTO_VIDEO_EFT>**
+- **Video de presentación EFT (MP4 directo):** **https://drive.google.com/file/d/1JODNZN049eIHizYna6PyX7TaiXvqOpwD/view?usp=drive_link**
 - **Tablero de planificación (Trello):** **https://trello.com/b/aqed8e5i/kaiju-app**
 
 ## Integrantes
@@ -360,4 +360,4 @@ La primera ejecución crea la base de datos local `kaiju_database` y la precarga
 - **Repositorio del backend:** **https://github.com/sebastiantf1-gh/kaiju-inventario-app-backend**
 - **Documentación API (Swagger UI en AWS EC2):** **http://34.232.163.85:8080/api/swagger-ui/index.html#/**
 - **Documentación del proyecto (Google Drive):** **https://drive.google.com/drive/folders/13s2WA4ZzId82Q_gFcIXx0CrANyvlLMMP?usp=drive_link**
-- **Video de presentación EFT (MP4 directo):** `<ENLACE_DIRECTO_VIDEO_EFT>`
+- **Video de presentación EFT (MP4 directo):** **https://drive.google.com/file/d/1JODNZN049eIHizYna6PyX7TaiXvqOpwD/view?usp=drive_link**
